@@ -19,6 +19,7 @@ const suites = [
   'scripts/test-coupon-checkout-intent.mjs',
   'scripts/test-order-consistency.mjs',
   'scripts/test-schema.mjs',
+  'scripts/test-expiry-comparison.mjs',
 ];
 
 for (const suite of suites) {

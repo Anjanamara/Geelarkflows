@@ -1709,7 +1709,7 @@ async function adminAuthMiddleware(c, next) {
               u.id as user_id, u.email, u.name, u.role
        FROM admin_sessions s
        JOIN admin_users u ON s.user_id = u.id
-       WHERE s.token_hash = ? AND s.expires_at > CURRENT_TIMESTAMP`
+       WHERE s.token_hash = ? AND datetime(s.expires_at) > CURRENT_TIMESTAMP`
     ).bind(tokenHash).first();
 
     if (!session) {
@@ -3049,7 +3049,7 @@ app.get('/downloads/:token/:productId', async (c) => {
        JOIN orders o ON o.id = t.order_id
        WHERE t.token_hash = ?
          AND t.revoked_at IS NULL
-         AND t.expires_at > CURRENT_TIMESTAMP`
+         AND datetime(t.expires_at) > CURRENT_TIMESTAMP`
     ).bind(tokenHash).first();
 
     if (!delivery || !['paid', 'processing', 'completed'].includes(delivery.status)) {
@@ -3842,7 +3842,7 @@ app.post('/admin/auth/login', async (c) => {
 
     await clearLoginRateLimit(db, clientIp, cleanEmail);
 
-    await db.prepare('DELETE FROM admin_sessions WHERE expires_at <= CURRENT_TIMESTAMP').run();
+    await db.prepare('DELETE FROM admin_sessions WHERE datetime(expires_at) <= CURRENT_TIMESTAMP').run();
 
     const rawSessionToken = generateSecureToken(32);
     const tokenHash = await sha256Hex(rawSessionToken);
@@ -6084,7 +6084,7 @@ app.get('/admin/settings', adminAuthMiddleware, async (c) => {
     try {
       const dbCheck = await db.prepare('SELECT COUNT(*) as count FROM admin_users').first();
       adminCount = Number(dbCheck?.count || 0);
-      const sesCheck = await db.prepare('SELECT COUNT(*) as count FROM admin_sessions WHERE expires_at > CURRENT_TIMESTAMP').first();
+      const sesCheck = await db.prepare('SELECT COUNT(*) as count FROM admin_sessions WHERE datetime(expires_at) > CURRENT_TIMESTAMP').first();
       activeSessions = Number(sesCheck?.count || 0);
       const mailCheck = await db.prepare('SELECT COUNT(*) as count FROM inbound_emails').first().catch(() => ({ count: 0 }));
       totalEmails = Number(mailCheck?.count || 0);

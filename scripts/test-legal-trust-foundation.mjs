@@ -86,12 +86,26 @@ test('Checkout Trust Area: Checkout contains order reassurance and legal links',
 // 6. Router registers public legal routes
 test('App Router: App registers /terms, /privacy, /refund-policy, /contact, /cart, /checkout', () => {
   const appContent = fs.readFileSync(path.join(projectRoot, 'src', 'App.jsx'), 'utf8');
-  assert.ok(appContent.includes("currentPath === '/terms'"), 'App routes /terms');
-  assert.ok(appContent.includes("currentPath === '/privacy'"), 'App routes /privacy');
-  assert.ok(appContent.includes("currentPath === '/refund-policy'"), 'App routes /refund-policy');
-  assert.ok(appContent.includes("currentPath === '/contact'"), 'App routes /contact');
-  assert.ok(appContent.includes("currentPath === '/cart'"), 'App routes /cart');
-  assert.ok(appContent.includes("currentPath === '/checkout'"), 'App routes /checkout');
+  assert.ok(appContent.includes("routePath === '/terms'"), 'App routes /terms');
+  assert.ok(appContent.includes("routePath === '/privacy'"), 'App routes /privacy');
+  assert.ok(appContent.includes("routePath === '/refund-policy'"), 'App routes /refund-policy');
+  assert.ok(appContent.includes("routePath === '/contact'"), 'App routes /contact');
+  assert.ok(appContent.includes("routePath === '/cart'"), 'App routes /cart');
+  assert.ok(appContent.includes("routePath === '/checkout'"), 'App routes /checkout');
+});
+
+test('App Router: policy and contact routes still render when hosting adds a trailing slash', () => {
+  const appContent = fs.readFileSync(path.join(projectRoot, 'src', 'App.jsx'), 'utf8');
+  assert.ok(appContent.includes('const routePath = currentPath.length > 1'), 'App derives a trailing-slash-free routePath');
+  assert.ok(!appContent.includes("currentPath === '/contact'"), 'Raw currentPath is not used for page matching');
+});
+
+test('Contact page opens the request form without clicking a homepage button by class', () => {
+  const contact = fs.readFileSync(path.join(projectRoot, 'src', 'pages', 'ContactPage.jsx'), 'utf8');
+  const appContent = fs.readFileSync(path.join(projectRoot, 'src', 'App.jsx'), 'utf8');
+  assert.ok(!contact.includes("querySelector('.secondary-cta')"), 'Contact page does not depend on a homepage CSS class');
+  assert.ok(contact.includes('__pendingCustomRequest'), 'Contact page hands the request to the storefront');
+  assert.ok(appContent.includes('__pendingCustomRequest'), 'Storefront opens the form for a pending request');
 });
 
 // 7. Sitemap / SEO contains all policy routes

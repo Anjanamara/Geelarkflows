@@ -144,6 +144,16 @@ function Storefront({ navigate }) {
     setIsMenuOpen(false);
   };
 
+  // Another page (for example Contact) can ask the storefront to open the request form after navigating home.
+  useEffect(() => {
+    const pending = window.__pendingCustomRequest;
+    if (pending) {
+      window.__pendingCustomRequest = null;
+      setCustomRequestType(pending);
+      setIsCustomRequestModalOpen(true);
+    }
+  }, []);
+
   const scrollToSection = (id) => {
     setIsMenuOpen(false);
     document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' });
@@ -302,6 +312,8 @@ function Storefront({ navigate }) {
 
 export default function App() {
   const [currentPath, setCurrentPath] = useState(() => window.location.pathname);
+  // Hosting serves pages at /contact/ while the router matches /contact, so compare without a trailing slash.
+  const routePath = currentPath.length > 1 ? currentPath.replace(/\/+$/, '') : currentPath;
 
   useEffect(() => {
     const handlePop = () => setCurrentPath(window.location.pathname);
@@ -337,10 +349,10 @@ export default function App() {
           description: `${flowProduct.details.description} Reusable GeeLark automation with unlimited runs. $${flowProduct.price.toLocaleString('en-US')} USD.`,
           index: true,
         }
-        : routeMeta[currentPath];
+        : routeMeta[routePath];
     if (!metadata) return;
 
-    const canonicalUrl = `${siteUrl}${currentPath}`;
+    const canonicalUrl = `${siteUrl}${flowProduct ? currentPath : routePath}`;
     document.title = metadata.title;
     setCanonicalUrl(canonicalUrl);
     setMetaContent('meta[name="description"]', 'content', metadata.description);
@@ -350,7 +362,7 @@ export default function App() {
     setMetaContent('meta[name="twitter:title"]', 'content', metadata.title);
     setMetaContent('meta[name="twitter:description"]', 'content', metadata.description);
     setMetaContent('meta[name="robots"]', 'content', metadata.index ? 'index, follow' : 'noindex, nofollow');
-  }, [currentPath]);
+  }, [currentPath, routePath]);
 
   useEffect(() => {
     captureReferralCode();
@@ -370,13 +382,13 @@ export default function App() {
       <FilterProvider>
         <Suspense fallback={<div className="route-loading">Loading…</div>}>
           {flowId ? <FlowDetailPage productId={flowId} navigate={navigate} />
-            : currentPath === '/cart' ? <CartPage navigate={navigate} />
-              : currentPath === '/checkout' ? <CheckoutPage navigate={navigate} />
-                : currentPath === '/unsubscribe' ? <LeadUnsubscribePage navigate={navigate} />
-                : currentPath === '/contact' ? <ContactPage navigate={navigate} />
-                  : currentPath === '/terms' ? <LegalPage type="terms" navigate={navigate} />
-                    : currentPath === '/privacy' ? <LegalPage type="privacy" navigate={navigate} />
-                      : currentPath === '/refund-policy' ? <LegalPage type="refund-policy" navigate={navigate} />
+            : routePath === '/cart' ? <CartPage navigate={navigate} />
+              : routePath === '/checkout' ? <CheckoutPage navigate={navigate} />
+                : routePath === '/unsubscribe' ? <LeadUnsubscribePage navigate={navigate} />
+                : routePath === '/contact' ? <ContactPage navigate={navigate} />
+                  : routePath === '/terms' ? <LegalPage type="terms" navigate={navigate} />
+                    : routePath === '/privacy' ? <LegalPage type="privacy" navigate={navigate} />
+                      : routePath === '/refund-policy' ? <LegalPage type="refund-policy" navigate={navigate} />
                         : <Storefront navigate={navigate} />}
         </Suspense>
       </FilterProvider>

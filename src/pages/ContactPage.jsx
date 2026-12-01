@@ -20,11 +20,8 @@ export default function ContactPage({ navigate, onOpenCustomRequest }) {
     if (typeof onOpenCustomRequest === 'function') {
       onOpenCustomRequest('flow');
     } else if (typeof navigate === 'function') {
+      window.__pendingCustomRequest = 'flow';
       navigate('/');
-      setTimeout(() => {
-        const btn = document.querySelector('.secondary-cta');
-        if (btn) btn.click();
-      }, 100);
     }
   };
 

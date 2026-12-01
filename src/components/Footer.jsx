@@ -91,6 +91,16 @@ export default function Footer({ navigate, onOpenCustomRequest }) {
                   support@geelarkflows.com
                 </a>
               </li>
+              <li>
+                <a href="https://slipstreamguild.com" target="_blank" rel="noopener noreferrer">
+                  Slipstream Guild community
+                </a>
+              </li>
+              <li>
+                <a href="https://t.me/slipstreamguild" target="_blank" rel="noopener noreferrer">
+                  Telegram channel
+                </a>
+              </li>
             </ul>
           </div>
 
@@ -120,7 +130,7 @@ export default function Footer({ navigate, onOpenCustomRequest }) {
         {/* Bottom Bar */}
         <div className="footer-bottom-bar">
           <p className="footer-copyright">
-            © {new Date().getFullYear()} GeeLark Flows. All rights reserved. Delivered workflows are reusable for authorized customer operations.
+            © {new Date().getFullYear()} GeeLark Flows, a <a href="https://slipstreamguild.com" target="_blank" rel="noopener noreferrer">Slipstream Guild</a> product. All rights reserved. Delivered workflows are reusable for authorized customer operations.
             <br />Independent service; not affiliated with or endorsed by the owner of the GeeLark software or trademark.
           </p>
           <div className="footer-bottom-meta">

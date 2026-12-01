@@ -39,6 +39,17 @@ export function buildCatalogStructuredData({ products, faqs, siteUrl }) {
         description: 'Reusable GeeLark automation flows for social media, dating apps, mobile SEO, and account operations at scale.',
       },
       {
+        '@type': 'Organization',
+        name: 'GeeLark Flows',
+        url: `${siteUrl}/`,
+        parentOrganization: {
+          '@type': 'Organization',
+          name: 'Slipstream Guild',
+          url: 'https://slipstreamguild.com/',
+          sameAs: ['https://t.me/slipstreamguild', 'https://x.com/slipstreamguild'],
+        },
+      },
+      {
         '@type': 'ItemList',
         name: 'GeeLark Automation Flow Catalog',
         numberOfItems: products.length,

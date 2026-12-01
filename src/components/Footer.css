@@ -33,3 +33,4 @@
 @media (hover: hover) {
   .footer-links-list button:hover, .footer-links-list a:hover { color: var(--accent-lime-dark); }
 }
+.footer-copyright a { color: var(--text-secondary); text-decoration: underline; text-underline-offset: 3px; }

@@ -98,3 +98,4 @@
   .nav-custom-button:hover { border-color: var(--border-strong); background: var(--bg-secondary); }
   .hero-facts { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
+.trust-independence a { color: var(--accent-lime); text-decoration: underline; text-underline-offset: 3px; }

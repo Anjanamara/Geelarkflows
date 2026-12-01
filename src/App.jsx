@@ -272,6 +272,9 @@ function Storefront({ navigate }) {
           <p className="trust-independence">
             GeeLark Flows is an independent business. It is not affiliated with, endorsed by, or sponsored by the owner of the GeeLark software or trademark.
           </p>
+          <p className="trust-independence">
+            GeeLark Flows is a product of <a href="https://slipstreamguild.com" target="_blank" rel="noopener noreferrer">Slipstream Guild</a>, a free community and consulting team. Questions before you buy? Join the community on <a href="https://t.me/slipstreamguild" target="_blank" rel="noopener noreferrer">Telegram</a> or ask in the <a href="https://slipstreamguild.com/links" target="_blank" rel="noopener noreferrer">official channels</a>.
+          </p>
         </section>
 
         <section className="faq-section" id="faq">

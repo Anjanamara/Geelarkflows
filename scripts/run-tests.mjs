@@ -20,6 +20,7 @@ const suites = [
   'scripts/test-order-consistency.mjs',
   'scripts/test-schema.mjs',
   'scripts/test-expiry-comparison.mjs',
+  'scripts/test-email-templates.mjs',
 ];
 
 for (const suite of suites) {

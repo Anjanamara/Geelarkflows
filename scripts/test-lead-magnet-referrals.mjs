@@ -128,7 +128,7 @@ try {
   assert(visitorEmail, 'the requested preview email must be sent to the visitor');
 assert(visitorEmail.html.includes(referrer.welcome_coupon_code));
 assert(visitorEmail.html.includes('No purchase is required'));
-assert(visitorEmail.html.includes('THIS EMAIL IS AUTOMATIC'));
+assert(visitorEmail.html.includes('This email is automatic'));
 assert(visitorEmail.html.includes('Request a free demo call'));
 assert(visitorEmail.html.includes('Nothing is booked automatically'));
 assert(visitorEmail.html.includes('Rewards are discounts, not cash'));

@@ -2,6 +2,15 @@ import { Hono } from 'hono';
 import { buildPushPayload } from '@block65/webcrypto-web-push';
 import { products } from './data/products.js';
 import { DEFAULT_NETWORK_ID, USDT_NETWORKS, getNetworkConfig } from './data/paymentConfig.js';
+import {
+  renderSupportReplyEmail,
+  renderPaymentConfirmationEmail,
+  renderFulfillmentEmail,
+  renderLeadWelcomeEmail,
+  renderLeadInternalEmail,
+  renderReferralRewardEmail,
+  renderCustomRequestInternalEmail,
+} from './emailTemplates.js';
 
 const app = new Hono();
 
@@ -733,18 +742,6 @@ async function matchOrderForInboundEmail(db, fromAddress, subject = '', textBody
 }
 
 /**
- * HTML Character Escaper to prevent XSS in email templates
- */
-function escapeHtml(str = '') {
-  return String(str)
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#039;');
-}
-
-/**
  * Format Subject for Reply without accumulating "Re: Re: Re:"
  */
 function formatReplySubject(subject = '') {
@@ -785,120 +782,6 @@ async function fetchInboundEmailFromResend(apiKey, emailId) {
     console.error('Error fetching inbound email content from Resend:', err);
     return null;
   }
-}
-
-/**
- * Professional Dedicated GeeLark Support / Customer Reply Email Template
- */
-function renderAdminSupportReplyEmail({
-  customerName = '',
-  adminMessage = '',
-  orderId = null,
-  originalSubject = '',
-}) {
-  const safeCustomerName = customerName ? escapeHtml(customerName) : 'there';
-  const safeMessage = escapeHtml(adminMessage).replace(/\r\n/g, '\n').replace(/\n/g, '<br/>');
-  const safeOrderId = orderId ? escapeHtml(orderId) : null;
-  const safeSubject = escapeHtml(originalSubject);
-
-  const html = `<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>GeeLark Customer Support</title>
-</head>
-<body style="margin: 0; padding: 0; background-color: #0b0e0c; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color: #f0f3f1; -webkit-font-smoothing: antialiased;">
-  <table width="100%" border="0" cellpadding="0" cellspacing="0" style="background-color: #0b0e0c; padding: 32px 16px;">
-    <tr>
-      <td align="center">
-        <!-- Main Email Container -->
-        <table width="100%" border="0" cellpadding="0" cellspacing="0" style="max-width: 580px; background-color: #121714; border: 1px solid #232c26; border-radius: 10px; overflow: hidden; box-shadow: 0 10px 30px rgba(0,0,0,0.5);">
-          <!-- Header Bar -->
-          <tr>
-            <td style="padding: 24px 28px; background: linear-gradient(180deg, #18201a 0%, #121714 100%); border-bottom: 1px solid #232c26;">
-              <table width="100%" border="0" cellpadding="0" cellspacing="0">
-                <tr>
-                  <td>
-                    <div style="display: inline-block; background-color: #a7ff4f; color: #09100d; font-weight: 800; font-size: 13px; padding: 4px 8px; border-radius: 4px; letter-spacing: 0.5px;">GF</div>
-                    <span style="color: #f0f3f1; font-size: 16px; font-weight: 700; margin-left: 10px; letter-spacing: -0.2px;">GeeLark Flows</span>
-                  </td>
-                  <td align="right">
-                    <span style="display: inline-block; background-color: rgba(167, 255, 79, 0.12); color: #a7ff4f; border: 1px solid rgba(167, 255, 79, 0.25); font-size: 11px; font-weight: 600; padding: 3px 8px; border-radius: 4px; text-transform: uppercase; letter-spacing: 0.5px;">Support Reply</span>
-                  </td>
-                </tr>
-              </table>
-            </td>
-          </tr>
-
-          ${safeOrderId ? `
-          <!-- Order Reference Badge -->
-          <tr>
-            <td style="padding: 16px 28px 0 28px;">
-              <div style="background-color: #17201a; border: 1px solid rgba(167, 255, 79, 0.2); border-radius: 6px; padding: 10px 14px; font-size: 12.5px; color: #9aa49e;">
-                <span style="color: #a7ff4f; font-weight: 600;">📦 Order Reference:</span> <strong style="color: #f0f3f1; font-family: monospace;">#${safeOrderId}</strong>
-              </div>
-            </td>
-          </tr>
-          ` : ''}
-
-          <!-- Body Content -->
-          <tr>
-            <td style="padding: 24px 28px;">
-              <p style="font-size: 14.5px; line-height: 1.5; color: #9aa49e; margin: 0 0 18px 0;">
-                Hi <strong style="color: #f0f3f1;">${safeCustomerName}</strong>,
-              </p>
-
-              <!-- Admin Message Box -->
-              <div style="background-color: #161c18; border-left: 3px solid #a7ff4f; border-radius: 4px; padding: 16px 18px; margin: 0 0 22px 0; font-size: 14px; line-height: 1.65; color: #f0f3f1; word-break: break-word;">
-                ${safeMessage}
-              </div>
-
-              <p style="font-size: 12.5px; line-height: 1.5; color: #657069; margin: 0 0 20px 0;">
-                If your message is related to an order or automation package, our team will continue assisting you through this email conversation.
-              </p>
-
-              <div style="border-top: 1px solid #232c26; padding-top: 16px;">
-                <p style="font-size: 13px; line-height: 1.4; color: #9aa49e; margin: 0;">
-                  Best regards,<br />
-                  <strong style="color: #f0f3f1;">GeeLark Support Team</strong><br />
-                  <a href="https://geelarkflows.com" style="color: #a7ff4f; text-decoration: none; font-weight: 600; font-size: 12px;">geelarkflows.com</a>
-                </p>
-              </div>
-            </td>
-          </tr>
-
-          <!-- Footer -->
-          <tr>
-            <td style="padding: 16px 28px; background-color: #0d110f; border-top: 1px solid #232c26; text-align: center;">
-              <p style="font-size: 11px; color: #49544d; margin: 0; line-height: 1.4;">
-                This message was sent by GeeLark Flows Customer Operations in response to your inquiry.<br />
-                © ${new Date().getFullYear()} GeeLark Flows. All rights reserved.
-              </p>
-            </td>
-          </tr>
-        </table>
-      </td>
-    </tr>
-  </table>
-</body>
-</html>`;
-
-  const plainText = `GeeLark Customer Support
---------------------------------------------------
-${safeOrderId ? `Order Reference: #${orderId}\n\n` : ''}Hi ${customerName || 'there'},
-
-${adminMessage}
-
---------------------------------------------------
-If your message is related to an order or automation package, our team will continue assisting you through this email conversation.
-
-Best regards,
-GeeLark Support Team
-https://geelarkflows.com
-`;
-
-  return { html, plainText };
 }
 
 /**
@@ -1096,99 +979,49 @@ async function sendLeadWelcomeEmail({
 }) {
   if (!resendApiKey) return null;
   const previewTitle = product ? product.title : 'GeeLark Flow Starter Preview';
-  const productUrl = product ? `https://geelarkflows.com/flows/${encodeURIComponent(product.id)}/` : 'https://geelarkflows.com/#catalog';
-  const features = product?.features?.length
-    ? product.features
-    : ['Choose the correct workflow for your operation', 'Confirm required inputs before purchase', 'Understand delivery, reuse, and support'];
-  const featureHtml = features.map((feature) => `<li style="margin:7px 0;color:#dce2de;">${escapeHtml(feature)}</li>`).join('');
-  const expiryDisplay = new Date(couponExpiresAt).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' });
-  const demoSubject = encodeURIComponent(`Free demo call request — ${previewTitle}`);
-  const demoBody = encodeURIComponent(`Hi GeeLark Flows,\n\nI reviewed the automatic preview for ${previewTitle} and would like a free demo call.\n\nMy platform/account volume: `);
+  const { html, text } = renderLeadWelcomeEmail({
+    product,
+    couponCode,
+    couponExpiresAt,
+    shareUrl,
+    unsubscribeUrl,
+    marketingConsent,
+  });
 
   return sendResendEmail(resendApiKey, {
     from: 'GeeLark Flows <noreply@geelarkflows.com>',
     to: [email],
     reply_to: 'support@geelarkflows.com',
     subject: `Your automatic ${previewTitle} preview + 10% code`,
-    html: `
-      <div style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;max-width:620px;margin:0 auto;background:#0b1018;color:#f4f6f5;padding:30px;border:1px solid #202a38;border-radius:12px;">
-        <span style="font:700 11px monospace;color:#a7ff4f;letter-spacing:.08em;">THIS EMAIL IS AUTOMATIC</span>
-        <h1 style="margin:12px 0 8px;font-size:25px;line-height:1.2;">Your free workflow preview.</h1>
-        <p style="margin:0;color:#adb7c6;font-size:15px;line-height:1.65;">You requested this automatic, no-cost preview of <strong style="color:#fff;">${escapeHtml(previewTitle)}</strong>. It gives you the useful scope first; it is not a personalized demo or sales call. No purchase is required.</p>
-        <div style="margin:22px 0;padding:18px;background:#111927;border:1px solid #263247;border-radius:10px;">
-          <strong style="display:block;margin-bottom:8px;">Preview scope</strong>
-          <ul style="margin:0;padding-left:20px;">${featureHtml}</ul>
-          ${product?.delivery ? `<p style="margin:14px 0 0;color:#8f9bae;font-size:13px;line-height:1.55;"><strong style="color:#dce2de;">Delivery:</strong> ${escapeHtml(product.delivery)}</p>` : ''}
-        </div>
-        <div style="margin:22px 0;padding:19px;border:1px solid rgba(167,255,79,.28);border-radius:10px;background:#101a13;">
-          <span style="display:block;color:#9eaa9f;font-size:12px;">YOUR PERSONAL 10% WELCOME CODE</span>
-          <strong style="display:block;margin:7px 0;color:#a7ff4f;font:800 24px monospace;letter-spacing:.05em;">${escapeHtml(couponCode)}</strong>
-          <span style="color:#9eaa9f;font-size:12px;">One use on workflow prices. Expires ${escapeHtml(expiryDisplay)}.</span>
-        </div>
-        <a href="${escapeHtml(productUrl)}" style="display:inline-block;padding:12px 17px;border-radius:8px;background:#816ef5;color:#fff;text-decoration:none;font-weight:800;">${product ? 'View this workflow' : 'Browse the catalog'} →</a>
-        <div style="margin:24px 0 0;padding:19px;background:#101623;border:1px solid #2e3b53;border-radius:10px;">
-          <span style="display:block;color:#8fd9ff;font:700 11px monospace;letter-spacing:.06em;">INTERESTED AFTER THE PREVIEW?</span>
-          <strong style="display:block;margin:8px 0 6px;font-size:18px;">Request a free demo call.</strong>
-          <p style="margin:0 0 14px;color:#9ca7b6;font-size:13px;line-height:1.6;">A real person can walk through the flow and answer fit questions. Nothing is booked automatically—reply only if you want the call.</p>
-          <a href="mailto:support@geelarkflows.com?subject=${demoSubject}&amp;body=${demoBody}" style="display:inline-block;padding:11px 15px;border-radius:8px;background:#e8edf5;color:#111827;text-decoration:none;font-weight:800;">Reply to request my free demo →</a>
-        </div>
-        <div style="margin-top:24px;padding-top:20px;border-top:1px solid #202a38;">
-          <strong style="display:block;font-size:14px;">Refer & earn another 10%</strong>
-          <p style="margin:7px 0;color:#9ca7b6;font-size:13px;line-height:1.55;">Share the link below. Your friend receives their own welcome code after requesting a preview. After their first order is confirmed, we email you a one-use 10% reward code. Rewards are discounts, not cash.</p>
-          <a href="${escapeHtml(shareUrl)}" style="color:#8fd9ff;word-break:break-all;font:12px monospace;">${escapeHtml(shareUrl)}</a>
-          <p style="margin:9px 0 0;color:#778294;font-size:11px;line-height:1.5;">If you recommend GeeLark Flows publicly, clearly state that you may earn a discount.</p>
-        </div>
-        <div style="margin-top:25px;padding-top:15px;border-top:1px solid #202a38;color:#697486;font-size:11px;line-height:1.55;">
-          <p style="margin:0 0 5px;">${marketingConsent ? 'You also opted into occasional GeeLark Flows product updates and offers.' : 'You requested this preview email; you were not added to optional marketing.'}</p>
-          <a href="${escapeHtml(unsubscribeUrl)}" style="color:#9ca7b6;">Manage email preferences</a> · <a href="mailto:support@geelarkflows.com" style="color:#9ca7b6;">support@geelarkflows.com</a>
-        </div>
-      </div>
-    `,
+    html,
+    text,
   });
 }
 
 async function sendLeadInternalEmail({ resendApiKey, email, product, cartProducts, referredByCode, marketingConsent }) {
   if (!resendApiKey) return null;
   const interests = [product?.title, ...(cartProducts || []).map((item) => item.title)].filter(Boolean);
+  const { html, text } = renderLeadInternalEmail({ email, interests, referredByCode, marketingConsent });
   return sendResendEmail(resendApiKey, {
     from: 'GeeLark Flows <noreply@geelarkflows.com>',
     to: ['support@geelarkflows.com'],
     reply_to: email,
     subject: `New free-preview lead${product ? ` — ${product.title}` : ''}`,
-    html: `
-      <div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto;background:#0c0f0d;color:#f1f3f1;padding:28px;border:1px solid #222924;border-radius:8px;">
-        <span style="color:#a7ff4f;font:700 11px monospace;">NEW VOLUNTARY LEAD</span>
-        <h2 style="margin:12px 0 18px;">Free preview requested</h2>
-        <p><strong>Email:</strong> <a style="color:#8fd9ff;" href="mailto:${escapeHtml(email)}">${escapeHtml(email)}</a></p>
-        <p><strong>Interest:</strong> ${escapeHtml(interests.join(', ') || 'Help choosing a workflow')}</p>
-        <p><strong>Marketing consent:</strong> ${marketingConsent ? 'Yes' : 'No'}</p>
-        <p><strong>Referred by:</strong> ${escapeHtml(referredByCode || 'None')}</p>
-        <p style="color:#9aa49d;line-height:1.55;">This customer requested an automatic preview, not a call. Do not assume call interest or send a generic sales message. Respond personally only if they reply requesting the free demo call or asking a question. The preview, personal welcome code, and referral link were generated automatically.</p>
-      </div>
-    `,
+    html,
+    text,
   });
 }
 
 async function sendReferralRewardEmail({ resendApiKey, email, couponCode, expiresAt }) {
   if (!resendApiKey) return null;
-  const expiryDisplay = new Date(expiresAt).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' });
+  const { html, text } = renderReferralRewardEmail({ couponCode, expiresAt });
   return sendResendEmail(resendApiKey, {
     from: 'GeeLark Flows <noreply@geelarkflows.com>',
     to: [email],
     reply_to: 'support@geelarkflows.com',
     subject: 'Your referral completed a purchase — here is your 10% reward',
-    html: `
-      <div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto;background:#0b1018;color:#f4f6f5;padding:30px;border:1px solid #202a38;border-radius:10px;">
-        <span style="color:#a7ff4f;font:700 11px monospace;">REFERRAL REWARD</span>
-        <h2 style="margin:12px 0;">You earned 10% off.</h2>
-        <p style="color:#adb7c6;line-height:1.6;">A friend who used your referral link completed a confirmed order. Thank you for the introduction.</p>
-        <div style="margin:20px 0;padding:18px;background:#101a13;border:1px solid rgba(167,255,79,.28);border-radius:9px;">
-          <strong style="color:#a7ff4f;font:800 24px monospace;">${escapeHtml(couponCode)}</strong>
-          <p style="margin:7px 0 0;color:#9eaa9f;font-size:12px;">One use on workflow prices. Expires ${escapeHtml(expiryDisplay)}. No cash value.</p>
-        </div>
-        <a href="https://geelarkflows.com/" style="display:inline-block;padding:11px 16px;border-radius:8px;background:#816ef5;color:#fff;text-decoration:none;font-weight:800;">Browse workflows →</a>
-      </div>
-    `,
+    html,
+    text,
   });
 }
 
@@ -1266,122 +1099,27 @@ async function sendPaymentConfirmationEmail({
     return null;
   }
 
-  const isSetup = deliveryMethod === 'geelark_setup';
-  const deliveryLabel = isSetup ? 'GeeLark Account Setup' : 'Downloadable Package';
-  const setupFeeDisplay = isSetup ? (setupFee === 0 ? 'FREE ($0.00)' : `$${setupFee.toFixed(2)} USD`) : 'Included ($0.00)';
-
-  const fulfillmentTimeline = isSetup
-    ? 'Our team will contact you within 24 hours to coordinate the setup on your GeeLark account. You do not need to provide your GeeLark account credentials during checkout; our team will collect any required configuration details separately through secure 1-on-1 communication.'
-    : 'Your workflow package will be prepared and delivered to this email address within 24 hours.';
-
-  const itemsHtml = items.map((i) => `
-    <li style="margin-bottom: 8px; color: #e1e6e2;">
-      <strong>${i.title}</strong> (${i.platform || 'GeeLark'}) — $${Number(i.price).toFixed(2)}
-    </li>
-  `).join('');
-
-  const fromEmail = 'GeeLark Flows <noreply@geelarkflows.com>';
-
-  const html = `
-    <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; max-width: 600px; margin: 0 auto; background: #0c0f0d; color: #f1f3f1; padding: 32px 28px; border-radius: 8px; border: 1px solid #222924;">
-      <div style="margin-bottom: 20px;">
-        <span style="background: #a7ff4f; color: #000; font-weight: 800; font-size: 11px; padding: 3px 6px; border-radius: 4px; font-family: monospace;">GF</span>
-        <span style="font-size: 14px; font-weight: 700; color: #f1f3f1; letter-spacing: 0.5px; margin-left: 6px;">GEELARK FLOWS</span>
-      </div>
-
-      <h2 style="color: #ffffff; margin-top: 0; font-size: 20px; font-weight: 700; border-bottom: 1px solid #1e2420; padding-bottom: 14px;">
-        Payment confirmed — Order #${orderId}
-      </h2>
-
-      <p style="color: #c0c6c2; font-size: 14px; line-height: 1.6; margin: 16px 0;">
-        Thank you for your order. Your cryptocurrency payment has been verified on the blockchain and your order is now being processed.
-      </p>
-
-      <div style="background: #141815; padding: 18px; border-radius: 6px; margin: 20px 0; border: 1px solid #232a25;">
-        <table style="width: 100%; border-collapse: collapse; font-size: 13px; color: #c0c6c2;">
-          <tr>
-            <td style="padding: 4px 0; color: #828c85; font-family: monospace;">Order ID:</td>
-            <td style="padding: 4px 0; text-align: right; font-family: monospace; font-weight: 700; color: #f1f3f1;">#${orderId}</td>
-          </tr>
-          <tr>
-            <td style="padding: 4px 0; color: #828c85; font-family: monospace;">Payment Method:</td>
-            <td style="padding: 4px 0; text-align: right; font-family: monospace; color: #a7ff4f;">USDT (${networkLabel || 'TRC-20'})</td>
-          </tr>
-          <tr>
-            <td style="padding: 4px 0; color: #828c85; font-family: monospace;">Delivery Method:</td>
-            <td style="padding: 4px 0; text-align: right; font-weight: 600; color: #ffffff;">${deliveryLabel}</td>
-          </tr>
-          <tr>
-            <td style="padding: 4px 0; color: #828c85; font-family: monospace;">Registered Email:</td>
-            <td style="padding: 4px 0; text-align: right; font-family: monospace; color: #f1f3f1;">${escapeHtml(customerEmail)}</td>
-          </tr>
-        </table>
-
-        <div style="border-top: 1px solid #232a25; margin-top: 12px; padding-top: 12px;">
-          <span style="font-size: 11px; font-weight: 700; color: #828c85; letter-spacing: 0.5px; text-transform: uppercase; display: block; margin-bottom: 8px;">Purchased Workflows</span>
-          <ul style="margin: 0; padding-left: 18px; font-size: 13px;">
-            ${itemsHtml}
-          </ul>
-        </div>
-
-        <div style="border-top: 1px solid #232a25; margin-top: 14px; padding-top: 12px;">
-          <table style="width: 100%; border-collapse: collapse; font-size: 13px;">
-            <tr>
-              <td style="padding: 3px 0; color: #828c85;">Workflow subtotal:</td>
-              <td style="padding: 3px 0; text-align: right; font-family: monospace; color: #e1e6e2;">$${Number(workflowSubtotal).toFixed(2)} USD</td>
-            </tr>
-            <tr>
-              <td style="padding: 3px 0; color: #828c85;">Delivery / Setup:</td>
-              <td style="padding: 3px 0; text-align: right; font-family: monospace; color: ${setupFee === 0 ? '#a7ff4f' : '#e1e6e2'};">${setupFeeDisplay}</td>
-            </tr>
-            ${couponCode && Number(couponDiscount) > 0 ? `
-            <tr>
-              <td style="padding: 3px 0; color: #828c85;">Coupon (${couponCode}):</td>
-              <td style="padding: 3px 0; text-align: right; font-family: monospace; color: #a7ff4f;">−$${Number(couponDiscount).toFixed(2)} USD</td>
-            </tr>` : ''}
-            <tr style="border-top: 1px solid #2e3831;">
-              <td style="padding: 8px 0 0 0; font-weight: 700; color: #ffffff; font-size: 14px;">Total Paid:</td>
-              <td style="padding: 8px 0 0 0; text-align: right; font-family: monospace; font-weight: 700; color: #a7ff4f; font-size: 15px;">$${Number(totalUsd).toFixed(2)} USD</td>
-            </tr>
-          </table>
-        </div>
-      </div>
-
-      <div style="background: #101412; border-left: 3px solid #a7ff4f; padding: 14px 16px; border-radius: 0 6px 6px 0; margin: 20px 0;">
-        <strong style="color: #ffffff; font-size: 13px; display: block; margin-bottom: 4px;">Fulfillment Next Steps</strong>
-        <p style="margin: 0; font-size: 13px; line-height: 1.5; color: #c0c6c2;">
-          ${fulfillmentTimeline}
-        </p>
-      </div>
-
-      <div style="font-size: 12px; color: #667269; margin-top: 28px; border-top: 1px solid #1e2420; padding-top: 16px; line-height: 1.5;">
-        <p style="margin: 0 0 6px 0;">For support or questions regarding your order, contact <a href="mailto:support@geelarkflows.com" style="color: #a7ff4f; text-decoration: none;">support@geelarkflows.com</a>.</p>
-        <p style="margin: 0; color: #4b544e; font-size: 11px;">GeeLark Flows — High-Performance Automation Systems</p>
-      </div>
-    </div>
-  `;
-
-  const response = await fetch('https://api.resend.com/emails', {
-    method: 'POST',
-    headers: {
-      'Authorization': `Bearer ${resendApiKey}`,
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({
-      from: fromEmail,
-      to: [customerEmail],
-      subject: `Payment confirmed — Order #${orderId}`,
-      html,
-    }),
+  const { html, text } = renderPaymentConfirmationEmail({
+    orderId,
+    customerEmail,
+    networkLabel,
+    items,
+    deliveryMethod,
+    workflowSubtotal,
+    setupFee,
+    couponCode,
+    couponDiscount,
+    totalUsd,
   });
 
-  const resData = await response.json();
-  if (!response.ok || resData.error || resData.statusCode >= 400) {
-    const errorMsg = resData.message || resData.error?.message || JSON.stringify(resData);
-    throw new Error(`Resend API Error (${response.status}): ${errorMsg}`);
-  }
-
-  return resData;
+  return sendResendEmail(resendApiKey, {
+    from: 'GeeLark Flows <noreply@geelarkflows.com>',
+    to: [customerEmail],
+    reply_to: 'support@geelarkflows.com',
+    subject: `Payment confirmed — Order #${orderId}`,
+    html,
+    text,
+  });
 }
 
 /**
@@ -1400,60 +1138,19 @@ async function sendFulfillmentEmail({
     throw new Error('RESEND_API_KEY secret is missing in Cloudflare Workers environment bindings.');
   }
 
-  const itemsHtml = items.map((i) => `<li><strong>${i.title}</strong> (${i.platform || 'GeeLark'}) — $${i.price}</li>`).join('');
   const isSetup = deliveryMethod === 'geelark_setup';
-  const linksHtml = downloadLinks.map((link) => `
-    <p style="margin: 10px 0;">
-      <a href="${link.url}" style="display: inline-block; background: #A7FF4F; color: #0c0f0d; padding: 10px 14px; border-radius: 6px; font-weight: 700; text-decoration: none;">
-        Download ${link.title}
-      </a>
-    </p>
-  `).join('');
-  const fromEmail = 'GeeLark Flows <noreply@geelarkflows.com>';
+  const { html, text } = renderFulfillmentEmail({ orderId, networkLabel, items, downloadLinks, deliveryMethod });
 
-  const response = await fetch('https://api.resend.com/emails', {
-    method: 'POST',
-    headers: {
-      'Authorization': `Bearer ${resendApiKey}`,
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({
-      from: fromEmail,
-      to: [customerEmail],
-      subject: isSetup
-        ? `Your GeeLark setup is being prepared (Order #${orderId})`
-        : `Your GeeLark flow downloads (Order #${orderId})`,
-      html: `
-        <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; background: #0c0f0d; color: #f1f3f1; padding: 28px; border-radius: 8px; border: 1px solid #222924;">
-          <h2 style="color: #A7FF4F; margin-top: 0; font-size: 20px;">${isSetup ? 'GeeLark Setup — Onboarding Started' : 'GeeLark Flows — Secure Delivery'}</h2>
-          <p style="color: #c0c6c2; font-size: 14px; line-height: 1.5;">
-            ${isSetup
-              ? 'Your setup request is now in progress. Our team will contact you with the secure onboarding steps.'
-              : 'Your purchased flows are available through the private links below. Links expire after seven days; the flows remain reusable after download.'}
-          </p>
-          <div style="background: #141815; padding: 16px; border-radius: 6px; margin: 20px 0; border: 1px solid #232a25;">
-            <p style="margin: 0 0 6px 0; font-size: 12px; color: #828c85; font-family: monospace;">ORDER ID: <strong>${orderId}</strong></p>
-            <p style="margin: 0 0 12px 0; font-size: 12px; color: #828c85; font-family: monospace;">PAYMENT METHOD: <strong style="color: #A7FF4F;">USDT (${networkLabel || 'TRC-20'})</strong></p>
-            <ul style="margin: 0; padding-left: 20px; color: #e1e6e2; font-size: 14px;">
-              ${itemsHtml}
-            </ul>
-          </div>
-          ${isSetup ? '' : `<div style="margin: 20px 0;">${linksHtml}</div>`}
-          <p style="color: #c0c6c2; font-size: 14px; line-height: 1.5;">
-            For setup assistance or technical support, contact <a href="mailto:support@geelarkflows.com" style="color: #a7ff4f;">support@geelarkflows.com</a>.
-          </p>
-        </div>
-      `,
-    }),
+  return sendResendEmail(resendApiKey, {
+    from: 'GeeLark Flows <noreply@geelarkflows.com>',
+    to: [customerEmail],
+    reply_to: 'support@geelarkflows.com',
+    subject: isSetup
+      ? `Your GeeLark setup is being prepared (Order #${orderId})`
+      : `Your GeeLark flow downloads (Order #${orderId})`,
+    html,
+    text,
   });
-
-  const resData = await response.json();
-  if (!response.ok || resData.error || resData.statusCode >= 400) {
-    const errorMsg = resData.message || resData.error?.message || JSON.stringify(resData);
-    throw new Error(`Resend API Error (${response.status}): ${errorMsg}`);
-  }
-
-  return resData;
 }
 
 /**
@@ -1472,78 +1169,17 @@ async function sendCustomRequestNotificationEmail({
     return null;
   }
 
-  const isFlow = requestType === 'flow';
-  const typeLabel = isFlow ? 'Custom Flow Creation' : 'Consulting & Strategy';
-  const fromEmail = 'GeeLark Flows <noreply@geelarkflows.com>';
-  const toEmail = 'support@geelarkflows.com';
+  const typeLabel = requestType === 'flow' ? 'Custom Flow Creation' : 'Consulting & Strategy';
+  const { html, text } = renderCustomRequestInternalEmail({ requestId, name, email, typeLabel, details });
 
-  const html = `
-    <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; max-width: 600px; margin: 0 auto; background: #0c0f0d; color: #f1f3f1; padding: 32px 28px; border-radius: 8px; border: 1px solid #222924;">
-      <div style="margin-bottom: 20px;">
-        <span style="background: #a7ff4f; color: #000; font-weight: 800; font-size: 11px; padding: 3px 6px; border-radius: 4px; font-family: monospace;">GF LEAD</span>
-        <span style="font-size: 14px; font-weight: 700; color: #f1f3f1; letter-spacing: 0.5px; margin-left: 6px;">NEW CUSTOM REQUEST</span>
-      </div>
-
-      <h2 style="color: #ffffff; margin-top: 0; font-size: 20px; font-weight: 700; border-bottom: 1px solid #1e2420; padding-bottom: 14px;">
-        ${escapeHtml(typeLabel)} — Ref #${escapeHtml(requestId)}
-      </h2>
-
-      <div style="background: #141815; padding: 18px; border-radius: 6px; margin: 20px 0; border: 1px solid #232a25;">
-        <table style="width: 100%; border-collapse: collapse; font-size: 13px; color: #c0c6c2;">
-          <tr>
-            <td style="padding: 4px 0; color: #828c85; font-family: monospace;">Reference ID:</td>
-            <td style="padding: 4px 0; text-align: right; font-family: monospace; font-weight: 700; color: #a7ff4f;">${escapeHtml(requestId)}</td>
-          </tr>
-          <tr>
-            <td style="padding: 4px 0; color: #828c85;">Client Name:</td>
-            <td style="padding: 4px 0; text-align: right; font-weight: 600; color: #ffffff;">${escapeHtml(name)}</td>
-          </tr>
-          <tr>
-            <td style="padding: 4px 0; color: #828c85;">Client Email:</td>
-            <td style="padding: 4px 0; text-align: right; font-family: monospace; color: #a7ff4f;">
-              <a href="mailto:${escapeHtml(email)}" style="color: #a7ff4f; text-decoration: none;">${escapeHtml(email)}</a>
-            </td>
-          </tr>
-          <tr>
-            <td style="padding: 4px 0; color: #828c85;">Service Type:</td>
-            <td style="padding: 4px 0; text-align: right; color: #ffffff;">${escapeHtml(typeLabel)}</td>
-          </tr>
-        </table>
-
-        <div style="border-top: 1px solid #232a25; margin-top: 14px; padding-top: 12px;">
-          <span style="font-size: 11px; font-weight: 700; color: #828c85; letter-spacing: 0.5px; text-transform: uppercase; display: block; margin-bottom: 8px;">Project Requirements</span>
-          <div style="font-size: 13px; color: #e1e6e2; line-height: 1.6; white-space: pre-wrap; background: #0c0f0d; padding: 12px; border-radius: 4px; border: 1px solid #1e2420;">${escapeHtml(details)}</div>
-        </div>
-      </div>
-
-      <div style="font-size: 12px; color: #667269; margin-top: 24px; border-top: 1px solid #1e2420; padding-top: 14px; line-height: 1.5;">
-        <p style="margin: 0;">This lead was submitted via GeeLark Flows Custom Automation Form.</p>
-      </div>
-    </div>
-  `;
-
-  const response = await fetch('https://api.resend.com/emails', {
-    method: 'POST',
-    headers: {
-      'Authorization': `Bearer ${resendApiKey}`,
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({
-      from: fromEmail,
-      to: [toEmail],
-      reply_to: email,
-      subject: `New Custom Request: ${name} (${typeLabel}) [${requestId}]`,
-      html,
-    }),
+  return sendResendEmail(resendApiKey, {
+    from: 'GeeLark Flows <noreply@geelarkflows.com>',
+    to: ['support@geelarkflows.com'],
+    reply_to: email,
+    subject: `New Custom Request: ${name} (${typeLabel}) [${requestId}]`,
+    html,
+    text,
   });
-
-  const resData = await response.json();
-  if (!response.ok || resData.error || resData.statusCode >= 400) {
-    const errorMsg = resData.message || resData.error?.message || JSON.stringify(resData);
-    throw new Error(`Resend API Error (${response.status}): ${errorMsg}`);
-  }
-
-  return resData;
 }
 
 // ----------------------------------------------------
@@ -5958,11 +5594,10 @@ app.post('/admin/mail/:id/reply', adminAuthMiddleware, async (c) => {
     }
 
     // Render Dedicated GeeLark Customer Support Reply Email
-    const { html, plainText } = renderAdminSupportReplyEmail({
+    const { html, text: plainText } = renderSupportReplyEmail({
       customerName: email.from_name || '',
       adminMessage: adminMessage,
       orderId: email.order_id || null,
-      originalSubject: email.subject,
     });
 
     const response = await fetch('https://api.resend.com/emails', {

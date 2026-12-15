@@ -1,7 +1,7 @@
 import React, { useEffect } from 'react';
 import { useCart } from '../context/CartContext';
 import { products, platforms } from '../data/products';
-import { PROVEN_FLOW_NOTE, OUTCOME_DISCLAIMER, getCompatibilityNote } from '../data/trustCopy';
+import { FLOW_REUSE_NOTE, OUTCOME_DISCLAIMER, getCompatibilityNote } from '../data/trustCopy';
 import FloatingCart from '../components/FloatingCart';
 import './FlowDetailPage.css';
 
@@ -99,7 +99,7 @@ export default function FlowDetailPage({ productId, navigate }) {
 
             <h1 className="flow-detail-title">{product.title}</h1>
             <p className="flow-detail-description">{details.description}</p>
-            <p className="flow-proven-note">{PROVEN_FLOW_NOTE}</p>
+            <p className="flow-proven-note">{FLOW_REUSE_NOTE}</p>
 
             {details.demoVideo && (
               <section className="flow-detail-section flow-video-section">

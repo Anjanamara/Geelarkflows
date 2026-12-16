@@ -97,7 +97,7 @@ export default function Footer({ navigate, onOpenCustomRequest }) {
                 </a>
               </li>
               <li>
-                <a href="https://t.me/slipstreamguild" target="_blank" rel="noopener noreferrer">
+                <a href="https://telegram.me/slipstreamguild" target="_blank" rel="noopener noreferrer">
                   Telegram channel
                 </a>
               </li>

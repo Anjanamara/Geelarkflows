@@ -283,7 +283,7 @@ function Storefront({ navigate }) {
             GeeLark Flows is an independent business. It is not affiliated with, endorsed by, or sponsored by the owner of the GeeLark software or trademark.
           </p>
           <p className="trust-independence">
-            GeeLark Flows is part of <a href="https://slipstreamguild.com" target="_blank" rel="noopener noreferrer">Slipstream Guild</a>, a community for cloud phone automation and multi-account management. Join the conversation on <a href="https://t.me/slipstreamguild" target="_blank" rel="noopener noreferrer">Telegram</a>.
+            GeeLark Flows is part of <a href="https://slipstreamguild.com" target="_blank" rel="noopener noreferrer">Slipstream Guild</a>, a community for cloud phone automation and multi-account management. Join the conversation on <a href="https://telegram.me/slipstreamguild" target="_blank" rel="noopener noreferrer">Telegram</a>.
           </p>
         </section>
 

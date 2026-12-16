@@ -87,8 +87,8 @@ export default function Footer({ navigate, onOpenCustomRequest }) {
                 </button>
               </li>
               <li>
-                <a href="mailto:support@geelarkflows.com" className="footer-mail-link font-mono">
-                  support@geelarkflows.com
+                <a href="mailto:support@geelarkflows.com" className="footer-mail-link">
+                  support@<wbr />geelarkflows.com
                 </a>
               </li>
               <li>
@@ -97,7 +97,7 @@ export default function Footer({ navigate, onOpenCustomRequest }) {
                 </a>
               </li>
               <li>
-                <a href="https://t.me/slipstreamguild" target="_blank" rel="noopener noreferrer">
+                <a href="https://telegram.me/slipstreamguild" target="_blank" rel="noopener noreferrer">
                   Telegram channel
                 </a>
               </li>

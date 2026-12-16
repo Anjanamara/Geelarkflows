@@ -1,7 +1,8 @@
 // Shared, single-source copy so these claims stay identical everywhere they
 // appear (product modal, legal pages) instead of drifting per edit.
+// Only state things that are true of every product and covered by the published policies.
 
-export const PROVEN_FLOW_NOTE = 'This is a working automation flow already in active use across real client operations, not a one-off script.';
+export const FLOW_REUSE_NOTE = 'Buy once and run it as often as you need. Compatibility fixes are included for 30 days after delivery.';
 
 export const OUTCOME_DISCLAIMER = 'Outcomes depend on your own proxy quality, device fingerprint, and current platform enforcement. No automation vendor can guarantee against bans, shadowbans, or suspensions — see our Refund Policy for what compatibility support does and doesn\'t cover.';
 

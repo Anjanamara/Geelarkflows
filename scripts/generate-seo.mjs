@@ -3,6 +3,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { products, platforms } from '../src/data/products.js';
 import { buildMerchantProduct } from '../src/seo/structuredData.js';
+import { buildLlmsTxt, buildLlmsFullTxt, buildRobotsTxt } from '../src/seo/llmsText.js';
 
 const projectRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const distDir = path.join(projectRoot, 'dist');
@@ -81,11 +82,10 @@ const sitemap = [
 
 await writeFile(path.join(distDir, 'sitemap.xml'), sitemap, 'utf8');
 await writeFile(path.join(distDir, 'sitemap.txt'), `${staticPages.map((p) => p.url).join('\n')}\n`, 'utf8');
-await writeFile(
-  path.join(distDir, 'robots.txt'),
-  `User-agent: *\nAllow: /\n\nSitemap: ${siteUrl}/sitemap.xml\n`,
-  'utf8',
-);
+await writeFile(path.join(distDir, 'robots.txt'), buildRobotsTxt({ siteUrl }), 'utf8');
+// Plain-text summaries for AI assistants, generated from the catalog so they never drift.
+await writeFile(path.join(distDir, 'llms.txt'), buildLlmsTxt({ products, platforms, siteUrl }), 'utf8');
+await writeFile(path.join(distDir, 'llms-full.txt'), buildLlmsFullTxt({ products, platforms, siteUrl }), 'utf8');
 
 for (const product of products) {
   const platform = platforms.find((item) => item.id === product.platform);

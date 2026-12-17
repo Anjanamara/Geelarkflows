@@ -30,4 +30,24 @@ const itemList = catalog['@graph'].find((item) => item['@type'] === 'ItemList');
 assert(itemList, 'The homepage must retain its catalog ItemList.');
 assert(itemList.itemListElement.every((item) => item['@type'] === 'ListItem' && !item.item), 'The catalog must link to product pages without embedding merchant Product offers on a list page.');
 
+// AI-assistant summaries and crawler rules
+const { buildLlmsTxt, buildLlmsFullTxt, buildRobotsTxt, AI_CRAWLERS } = await import('../src/seo/llmsText.js');
+const llms = buildLlmsTxt({ products, platforms, siteUrl });
+const llmsFull = buildLlmsFullTxt({ products, platforms, siteUrl });
+assert(llms.startsWith('# GeeLark Flows\n\n> '), 'llms.txt must open with the site name and a summary.');
+for (const product of products) {
+  assert(llms.includes(`(${siteUrl}/flows/${product.id}/)`), `llms.txt must link ${product.id}.`);
+  assert(llmsFull.includes(`## ${product.title}`) && llmsFull.includes(`$${product.price.toLocaleString('en-US')} USD`), `llms-full.txt must describe ${product.id} with its price.`);
+}
+for (const required of ['not affiliated with', 'one-time purchase', 'USDT', '30 days', 'bans', '/refund-policy/']) {
+  assert(llms.includes(required), `llms.txt must state: ${required}`);
+}
+assert(!/undetectable|never banned|ban[- ]proof|100% safe|guaranteed (results|safe|to work)/i.test(llms + llmsFull), 'AI summaries must not make claims the policies disclaim.');
+
+const robots = buildRobotsTxt({ siteUrl });
+for (const agent of AI_CRAWLERS) assert(robots.includes(`User-agent: ${agent}`), `robots.txt must address ${agent}.`);
+assert(robots.includes('Sitemap: https://geelarkflows.com/sitemap.xml'), 'robots.txt must list the sitemap.');
+assert(robots.includes('Disallow: /api/') && robots.includes('Disallow: /admin'), 'robots.txt must keep private paths out of crawls.');
+assert(!/Disallow:\s*\/\s*$/m.test(robots), 'robots.txt must not block the whole site.');
+
 console.log(`SEO structured-data checks passed for ${products.length} merchant product pages.`);

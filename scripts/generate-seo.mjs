@@ -3,6 +3,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { products, platforms } from '../src/data/products.js';
 import { buildMerchantProduct } from '../src/seo/structuredData.js';
+import { buildLlmsTxt, buildLlmsFullTxt, buildRobotsTxt } from '../src/seo/llmsText.js';
 
 const projectRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const distDir = path.join(projectRoot, 'dist');
@@ -55,10 +56,12 @@ await writeFile(baseHtmlPath, rootHtml, 'utf8');
 const flowUrls = products.map((product) => `${siteUrl}/flows/${product.id}/`);
 const staticPages = [
   { url: `${siteUrl}/`, priority: '1.0', changefreq: 'weekly' },
-  { url: `${siteUrl}/contact`, priority: '0.6', changefreq: 'monthly' },
-  { url: `${siteUrl}/terms`, priority: '0.4', changefreq: 'monthly' },
-  { url: `${siteUrl}/privacy`, priority: '0.4', changefreq: 'monthly' },
-  { url: `${siteUrl}/refund-policy`, priority: '0.4', changefreq: 'monthly' },
+  // Static pages are served from folders, so the trailing-slash URL is the real address;
+  // the unslashed form only redirects. Use the slashed form everywhere (sitemap, canonical).
+  { url: `${siteUrl}/contact/`, priority: '0.6', changefreq: 'monthly' },
+  { url: `${siteUrl}/terms/`, priority: '0.4', changefreq: 'monthly' },
+  { url: `${siteUrl}/privacy/`, priority: '0.4', changefreq: 'monthly' },
+  { url: `${siteUrl}/refund-policy/`, priority: '0.4', changefreq: 'monthly' },
   ...flowUrls.map((url) => ({ url, priority: '0.8', changefreq: 'monthly' })),
 ];
 
@@ -79,11 +82,10 @@ const sitemap = [
 
 await writeFile(path.join(distDir, 'sitemap.xml'), sitemap, 'utf8');
 await writeFile(path.join(distDir, 'sitemap.txt'), `${staticPages.map((p) => p.url).join('\n')}\n`, 'utf8');
-await writeFile(
-  path.join(distDir, 'robots.txt'),
-  `User-agent: *\nAllow: /\n\nSitemap: ${siteUrl}/sitemap.xml\n`,
-  'utf8',
-);
+await writeFile(path.join(distDir, 'robots.txt'), buildRobotsTxt({ siteUrl }), 'utf8');
+// Plain-text summaries for AI assistants, generated from the catalog so they never drift.
+await writeFile(path.join(distDir, 'llms.txt'), buildLlmsTxt({ products, platforms, siteUrl }), 'utf8');
+await writeFile(path.join(distDir, 'llms-full.txt'), buildLlmsFullTxt({ products, platforms, siteUrl }), 'utf8');
 
 for (const product of products) {
   const platform = platforms.find((item) => item.id === product.platform);
@@ -149,7 +151,7 @@ for (const product of products) {
 
 // Helper to generate static prerender pages
 async function generateStaticPage({ subPath, title, description, h1, bodyText }) {
-  const canonicalUrl = `${siteUrl}/${subPath}`;
+  const canonicalUrl = `${siteUrl}/${subPath}/`;
   const noscriptContent = [
     '<noscript>',
     '  <main>',
@@ -209,5 +211,31 @@ await generateStaticPage({
   h1: 'Refund & Cancellation Policy',
   bodyText: 'Refund and cancellation terms for digital automation deliverables and GeeLark Account Setup services.',
 });
+
+// The homepage is a client-rendered app, so its raw HTML would otherwise be an empty shell.
+// Give crawlers a real heading, description, and links to every flow and policy page.
+const homeLinks = products
+  .map((product) => `      <li><a href="${siteUrl}/flows/${product.id}/">${escapeHtml(product.title)}</a> - $${product.price.toLocaleString('en-US')} USD</li>`)
+  .join('\n');
+const homeNoscript = [
+  '<noscript>',
+  '  <main>',
+  '    <h1>Ready-made automation for your GeeLark cloud phones</h1>',
+  '    <p>Buy a flow once and run it as often as you need. Account creation, warmup, posting and more for Instagram, TikTok, Snapchat, Reddit, Facebook, YouTube, Threads and dating apps. Custom flows, account management and virtual assistants are also available.</p>',
+  '    <h2>All flows</h2>',
+  '    <ul>',
+  homeLinks,
+  '    </ul>',
+  '    <h2>Policies and support</h2>',
+  '    <ul>',
+  `      <li><a href="${siteUrl}/contact/">Contact support</a></li>`,
+  `      <li><a href="${siteUrl}/terms/">Terms of Service</a></li>`,
+  `      <li><a href="${siteUrl}/privacy/">Privacy Policy</a></li>`,
+  `      <li><a href="${siteUrl}/refund-policy/">Refund and Cancellation Policy</a></li>`,
+  '    </ul>',
+  '  </main>',
+  '</noscript>',
+].join('\n');
+await writeFile(baseHtmlPath, rootHtml.replace('<div id="root"></div>', `<div id="root"></div>\n    ${homeNoscript}`), 'utf8');
 
 console.log(`SEO generated: ${staticPages.length} URLs for ${siteUrl}`);

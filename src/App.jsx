@@ -352,7 +352,8 @@ export default function App() {
         : routeMeta[routePath];
     if (!metadata) return;
 
-    const canonicalUrl = `${siteUrl}${flowProduct ? currentPath : routePath}`;
+    // Pages are served from folders, so the trailing-slash address is the real one.
+    const canonicalUrl = `${siteUrl}${routePath === '/' ? '/' : `${routePath}/`}`;
     document.title = metadata.title;
     setCanonicalUrl(canonicalUrl);
     setMetaContent('meta[name="description"]', 'content', metadata.description);

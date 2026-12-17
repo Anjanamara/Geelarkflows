@@ -111,16 +111,22 @@ test('Contact page opens the request form without clicking a homepage button by 
 // 7. Sitemap / SEO contains all policy routes
 test('Sitemap / SEO: /contact, /terms, /privacy, /refund-policy are included', () => {
   const seoScript = fs.readFileSync(path.join(projectRoot, 'scripts', 'generate-seo.mjs'), 'utf8');
-  assert.ok(seoScript.includes("`${siteUrl}/contact`"), 'generate-seo.mjs must include /contact');
-  assert.ok(seoScript.includes("`${siteUrl}/terms`"), 'generate-seo.mjs must include /terms');
-  assert.ok(seoScript.includes("`${siteUrl}/privacy`"), 'generate-seo.mjs must include /privacy');
-  assert.ok(seoScript.includes("`${siteUrl}/refund-policy`"), 'generate-seo.mjs must include /refund-policy');
+  assert.ok(seoScript.includes("`${siteUrl}/contact/`"), 'generate-seo.mjs must include /contact/ (the real, trailing-slash address)');
+  assert.ok(seoScript.includes("`${siteUrl}/terms/`"), 'generate-seo.mjs must include /terms/ (the real, trailing-slash address)');
+  assert.ok(seoScript.includes("`${siteUrl}/privacy/`"), 'generate-seo.mjs must include /privacy/ (the real, trailing-slash address)');
+  assert.ok(seoScript.includes("`${siteUrl}/refund-policy/`"), 'generate-seo.mjs must include /refund-policy/ (the real, trailing-slash address)');
 
   const sitemapXml = fs.readFileSync(path.join(projectRoot, 'dist', 'sitemap.xml'), 'utf8');
-  assert.ok(sitemapXml.includes('https://geelarkflows.com/contact'), 'dist/sitemap.xml must include /contact');
-  assert.ok(sitemapXml.includes('https://geelarkflows.com/terms'), 'dist/sitemap.xml must include /terms');
-  assert.ok(sitemapXml.includes('https://geelarkflows.com/privacy'), 'dist/sitemap.xml must include /privacy');
-  assert.ok(sitemapXml.includes('https://geelarkflows.com/refund-policy'), 'dist/sitemap.xml must include /refund-policy');
+  assert.ok(sitemapXml.includes('https://geelarkflows.com/contact/'), 'dist/sitemap.xml must include /contact/');
+  assert.ok(sitemapXml.includes('https://geelarkflows.com/terms/'), 'dist/sitemap.xml must include /terms/');
+  assert.ok(sitemapXml.includes('https://geelarkflows.com/privacy/'), 'dist/sitemap.xml must include /privacy/');
+  assert.ok(sitemapXml.includes('https://geelarkflows.com/refund-policy/'), 'dist/sitemap.xml must include /refund-policy/');
+  // Canonicals must point at the same slashed address the sitemap lists, or Google sees a redirect loop.
+  const contactHtml = fs.readFileSync(path.join(projectRoot, 'dist', 'contact', 'index.html'), 'utf8');
+  assert.ok(contactHtml.includes('rel="canonical" href="https://geelarkflows.com/contact/"'), 'contact canonical must use the trailing-slash URL');
+
+  const homeHtml = fs.readFileSync(path.join(projectRoot, 'dist', 'index.html'), 'utf8');
+  assert.ok(homeHtml.includes('<h1>Ready-made automation') && homeHtml.includes('/flows/instagram-warmup/'), 'the homepage raw HTML must contain a heading and crawlable flow links');
 });
 
 // 8. No invented "formal annual review" or review process claim
